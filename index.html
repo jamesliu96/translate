@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>离线 AI 翻译器</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script type="module">
+    import * as webllm from "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm";
+
+    const SELECTED_MODEL = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+
+    const uiTranslations = {
+      zh: {
+        pageTitle: "离线 AI 翻译器 - 100% 端侧隐私安全",
+        title: "离线 AI 翻译器",
+        subtitle: "基于 WebGPU & WebLLM | 完全端侧运行·保护隐私",
+        loadBtn: "加载模型 (~350MB)",
+        loadBtnDone: "模型已就绪",
+        statusWait: "状态: 正在初始化...",
+        statusInit: "正在准备环境并自动加载模型...",
+        statusReady: "✅ 模型已就绪，完全离线运行",
+        statusNoWebGPU: "❌ 当前浏览器不支持 WebGPU，请使用 Chrome/Edge 113+ 并开启 GPU 硬件加速",
+        statusError: "❌ 模型加载失败: ",
+        translateBtn: "开始翻译",
+        translatingBtn: "翻译中...",
+        inputPlaceholder: "请输入要翻译的文本 (Ctrl + Enter 快速翻译)...",
+        outputPlaceholder: "翻译结果将在此显示...",
+        swapTooltip: "互换源语言与目标语言",
+        copyBtn: "复制结果",
+        copiedToast: "已复制到剪贴板！",
+        clearBtn: "清空",
+        langNames: {
+          English: "英语 (English)",
+          Chinese: "中文 (Chinese)",
+          Japanese: "日语 (Japanese)",
+          Spanish: "西班牙语 (Spanish)",
+          French: "法语 (French)",
+          German: "德语 (German)",
+          Korean: "韩语 (Korean)",
+          Portuguese: "葡萄牙语 (Portuguese)",
+          Russian: "俄语 (Russian)",
+          Arabic: "阿拉伯语 (Arabic)",
+          Hindi: "印地语 (Hindi)",
+          Italian: "意大利语 (Italian)",
+          Dutch: "荷兰语 (Dutch)"
+        }
+      },
+      en: {
+        pageTitle: "Offline AI Translator - Local & Private",
+        title: "Offline AI Translator",
+        subtitle: "Powered by WebGPU & WebLLM | 100% Local & Private",
+        loadBtn: "Load Model (~350MB)",
+        loadBtnDone: "Model Ready",
+        statusWait: "Status: Initializing...",
+        statusInit: "Preparing environment & auto-loading model...",
+        statusReady: "✅ Model ready! Running 100% offline.",
+        statusNoWebGPU: "❌ WebGPU not supported. Please use Chrome/Edge 113+ with GPU acceleration.",
+        statusError: "❌ Model load failed: ",
+        translateBtn: "Translate",
+        translatingBtn: "Translating...",
+        inputPlaceholder: "Type or paste text to translate (Ctrl + Enter)...",
+        outputPlaceholder: "Translation output will appear here...",
+        swapTooltip: "Swap source & target languages",
+        copyBtn: "Copy",
+        copiedToast: "Copied to clipboard!",
+        clearBtn: "Clear",
+        langNames: {
+          English: "English",
+          Chinese: "Chinese",
+          Japanese: "Japanese",
+          Spanish: "Spanish",
+          French: "French",
+          German: "German",
+          Korean: "Korean",
+          Portuguese: "Portuguese",
+          Russian: "Russian",
+          Arabic: "Arabic",
+          Hindi: "Hindi",
+          Italian: "Italian",
+          Dutch: "Dutch"
+        }
+      },
+      es: {
+        pageTitle: "Traductor AI Offline - 100% Local y Privado",
+        title: "Traductor AI Offline",
+        subtitle: "Basado en WebGPU y WebLLM | 100% Local y Privado",
+        loadBtn: "Cargar Modelo (~350MB)",
+        loadBtnDone: "Modelo Listo",
+        statusWait: "Estado: Inicializando...",
+        statusInit: "Preparando entorno y cargando modelo...",
+        statusReady: "✅ Modelo listo! Funcionando 100% offline.",
+        statusNoWebGPU: "❌ WebGPU no soportado. Usa Chrome/Edge 113+ con GPU habilitada.",
+        statusError: "❌ Error al cargar modelo: ",
+        translateBtn: "Traducir",
+        translatingBtn: "Traduciendo...",
+        inputPlaceholder: "Escribe texto a traducir (Ctrl + Enter)...",
+        outputPlaceholder: "El resultado aparecerá aquí...",
+        swapTooltip: "Intercambiar idiomas",
+        copyBtn: "Copiar",
+        copiedToast: "¡Copiado al portapapeles!",
+        clearBtn: "Limpiar",
+        langNames: {
+          English: "Inglés (English)",
+          Chinese: "Chino (Chinese)",
+          Japanese: "Japonés (Japanese)",
+          Spanish: "Español (Spanish)",
+          French: "Francés (French)",
+          German: "Alemán (German)",
+          Korean: "Coreano (Korean)",
+          Portuguese: "Portugués (Portuguese)",
+          Russian: "Ruso (Russian)",
+          Arabic: "Árabe (Arabic)",
+          Hindi: "Hindi (Hindi)",
+          Italian: "Italiano (Italian)",
+          Dutch: "Holandés (Dutch)"
+        }
+      },
+      ja: {
+        pageTitle: "オフライン AI 翻訳機 - 完全ローカル・プライバシー保護",
+        title: "オフライン AI 翻訳機",
+        subtitle: "WebGPU & WebLLM 駆動 | 完全ローカル・プライバシー保護",
+        loadBtn: "モデル読み込み (~350MB)",
+        loadBtnDone: "モデル準備完了",
+        statusWait: "ステータス: 初期化中...",
+        statusInit: "環境の準備および自動読み込み中...",
+        statusReady: "✅ モデル準備完了！完全オフラインで動作中。",
+        statusNoWebGPU: "❌ WebGPUがサポートされていません。Chrome/Edge 113+ をご使用ください。",
+        statusError: "❌ 読み込み失敗: ",
+        translateBtn: "翻訳開始",
+        translatingBtn: "翻訳中...",
+        inputPlaceholder: "翻訳するテキストを入力 (Ctrl + Enter)...",
+        outputPlaceholder: "翻訳結果がここに表示されます...",
+        swapTooltip: "言語を入れ替える",
+        copyBtn: "コピー",
+        copiedToast: "クリップボードにコピーしました！",
+        clearBtn: "消去",
+        langNames: {
+          English: "英語 (English)",
+          Chinese: "中国語 (Chinese)",
+          Japanese: "日本語 (Japanese)",
+          Spanish: "スペイン語 (Spanish)",
+          French: "フランス語 (French)",
+          German: "ドイツ語 (German)",
+          Korean: "韓国語 (Korean)",
+          Portuguese: "ポルトガル語 (Portuguese)",
+          Russian: "ロシア語 (Russian)",
+          Arabic: "アラビア語 (Arabic)",
+          Hindi: "ヒンディー語 (Hindi)",
+          Italian: "イタリア語 (Italian)",
+          Dutch: "オランダ語 (Dutch)"
+        }
+      },
+      fr: {
+        pageTitle: "Traducteur IA Hors Ligne - 100% Local & Privé",
+        title: "Traducteur IA Hors Ligne",
+        subtitle: "Propulsé par WebGPU & WebLLM | 100% Local & Privé",
+        loadBtn: "Charger le Modèle (~350MB)",
+        loadBtnDone: "Modèle Prêt",
+        statusWait: "Statut : Initialisation...",
+        statusInit: "Préparation et chargement automatique du modèle...",
+        statusReady: "✅ Modèle prêt ! Fonctionne 100% hors ligne.",
+        statusNoWebGPU: "❌ WebGPU non supporté. Utilisez Chrome/Edge 113+.",
+        statusError: "❌ Échec du chargement : ",
+        translateBtn: "Traduire",
+        translatingBtn: "Traduction...",
+        inputPlaceholder: "Saisissez le texte à traduire (Ctrl + Enter)...",
+        outputPlaceholder: "La traduction apparaîtra ici...",
+        swapTooltip: "Inverser les langues",
+        copyBtn: "Copier",
+        copiedToast: "Copié dans le presse-papiers !",
+        clearBtn: "Effacer",
+        langNames: {
+          English: "Anglais (English)",
+          Chinese: "Chinois (Chinese)",
+          Japanese: "Japonais (Japanese)",
+          Spanish: "Espagnol (Spanish)",
+          French: "Français (French)",
+          German: "Allemand (German)",
+          Korean: "Coréen (Korean)",
+          Portuguese: "Portuguais (Portuguese)",
+          Russian: "Russe (Russian)",
+          Arabic: "Arabe (Arabic)",
+          Hindi: "Hindi (Hindi)",
+          Italian: "Italien (Italian)",
+          Dutch: "Néerlandais (Dutch)"
+        }
+      },
+      de: {
+        pageTitle: "Offline AI Translator - Lokal & Privat",
+        title: "Offline AI Übersetzer",
+        subtitle: "Powered by WebGPU & WebLLM | 100% Lokal & Privat",
+        loadBtn: "Modell Laden (~350MB)",
+        loadBtnDone: "Modell Bereit",
+        statusWait: "Status: Initialisierung...",
+        statusInit: "Vorbereitung und automatisches Laden des Modells...",
+        statusReady: "✅ Modell bereit! Funktioniert 100% offline.",
+        statusNoWebGPU: "❌ WebGPU nicht unterstützt. Nutzen Sie Chrome/Edge 113+.",
+        statusError: "❌ Fehler beim Laden: ",
+        translateBtn: "Übersetzen",
+        translatingBtn: "Übersetze...",
+        inputPlaceholder: "Text eingeben (Ctrl + Enter)...",
+        outputPlaceholder: "Übersetzung erscheint hier...",
+        swapTooltip: "Sprachen tauschen",
+        copyBtn: "Kopieren",
+        copiedToast: "In die Zwischenablage kopiert!",
+        clearBtn: "Löschen",
+        langNames: {
+          English: "Englisch (English)",
+          Chinese: "Chinesisch (Chinese)",
+          Japanese: "Japanisch (Japanese)",
+          Spanish: "Spanisch (Spanish)",
+          French: "Französisch (French)",
+          German: "Deutsch (German)",
+          Korean: "Koreanisch (Korean)",
+          Portuguese: "Portugiesisch (Portuguese)",
+          Russian: "Russisch (Russian)",
+          Arabic: "Arabisch (Arabic)",
+          Hindi: "Hindi (Hindi)",
+          Italian: "Italienisch (Italian)",
+          Dutch: "Niederländisch (Dutch)"
+        }
+      },
+      ko: {
+        pageTitle: "오프라인 AI 번역기 - 로컬 & 개인정보 보호",
+        title: "오프라인 AI 번역기",
+        subtitle: "WebGPU & WebLLM 기반 | 100% 온디바이스 실행",
+        loadBtn: "모델 로드 (~350MB)",
+        loadBtnDone: "모델 준비 완료",
+        statusWait: "상태: 초기화 중...",
+        statusInit: "환경 준비 및 모델 자동 로드 중...",
+        statusReady: "✅ 모델 준비 완료! 100% 오프라인 작동.",
+        statusNoWebGPU: "❌ WebGPU 미지원. Chrome/Edge 113+ 이상을 사용하세요.",
+        statusError: "❌ 로드 실패: ",
+        translateBtn: "번역 시작",
+        translatingBtn: "번역 중...",
+        inputPlaceholder: "번역할 텍스트 입력 (Ctrl + Enter)...",
+        outputPlaceholder: "번역 결과가 여기에 표시됩니다...",
+        swapTooltip: "언어 맞바꾸기",
+        copyBtn: "복사",
+        copiedToast: "클립보드에 복사되었습니다!",
+        clearBtn: "지우기",
+        langNames: {
+          English: "영어 (English)",
+          Chinese: "중국어 (Chinese)",
+          Japanese: "일본어 (Japanese)",
+          Spanish: "스페인어 (Spanish)",
+          French: "프랑스어 (French)",
+          German: "독일어 (German)",
+          Korean: "한국어 (Korean)",
+          Portuguese: "포르투갈어 (Portuguese)",
+          Russian: "러시아어 (Russian)",
+          Arabic: "아랍어 (Arabic)",
+          Hindi: "힌디어 (Hindi)",
+          Italian: "이탈리아어 (Italian)",
+          Dutch: "네덜란드어 (Dutch)"
+        }
+      },
+      pt: {
+        pageTitle: "Tradutor AI Offline - 100% Local e Privado",
+        title: "Tradutor AI Offline",
+        subtitle: "Baseado em WebGPU & WebLLM | 100% Local & Privado",
+        loadBtn: "Carregar Modelo (~350MB)",
+        loadBtnDone: "Modelo Pronto",
+        statusWait: "Status: Inicializando...",
+        statusInit: "Preparando ambiente e carregando modelo...",
+        statusReady: "✅ Modelo pronto! Executando 100% offline.",
+        statusNoWebGPU: "❌ WebGPU não suportado. Use Chrome/Edge 113+.",
+        statusError: "❌ Falha ao carregar: ",
+        translateBtn: "Traduzir",
+        translatingBtn: "Traduzindo...",
+        inputPlaceholder: "Digite o texto para traduzir (Ctrl + Enter)...",
+        outputPlaceholder: "A tradução aparecerá aqui...",
+        swapTooltip: "Inverter idiomas",
+        copyBtn: "Copiar",
+        copiedToast: "Copiado para a área de transferência!",
+        clearBtn: "Limpar",
+        langNames: {
+          English: "Inglês (English)",
+          Chinese: "Chinês (Chinese)",
+          Japanese: "Japonês (Japanese)",
+          Spanish: "Espanhol (Spanish)",
+          French: "Francês (French)",
+          German: "Alemão (German)",
+          Korean: "Coreano (Korean)",
+          Portuguese: "Português (Portuguese)",
+          Russian: "Russo (Russian)",
+          Arabic: "Árabe (Arabic)",
+          Hindi: "Híndi (Hindi)",
+          Italian: "Italiano (Italian)",
+          Dutch: "Holandês (Dutch)"
+        }
+      },
+      ru: {
+        pageTitle: "Офлайн ИИ Переводчик - Конфиденциально",
+        title: "Офлайн ИИ Переводчик",
+        subtitle: "На базе WebGPU & WebLLM | 100% Локально",
+        loadBtn: "Загрузить модель (~350MB)",
+        loadBtnDone: "Модель готова",
+        statusWait: "Статус: Инициализация...",
+        statusInit: "Подготовка среды и автозагрузка...",
+        statusReady: "✅ Модель готова! Работает 100% офлайн.",
+        statusNoWebGPU: "❌ WebGPU не поддерживается. Используйте Chrome/Edge 113+.",
+        statusError: "❌ Ошибка загрузки: ",
+        translateBtn: "Перевести",
+        translatingBtn: "Перевод...",
+        inputPlaceholder: "Введите текст для перевода (Ctrl + Enter)...",
+        outputPlaceholder: "Результат появится здесь...",
+        swapTooltip: "Поменять языки местами",
+        copyBtn: "Копировать",
+        copiedToast: "Скопировано в буфер обмена!",
+        clearBtn: "Очистить",
+        langNames: {
+          English: "Английский (English)",
+          Chinese: "Китайский (Chinese)",
+          Japanese: "Японский (Japanese)",
+          Spanish: "Испанский (Spanish)",
+          French: "Французский (French)",
+          German: "Немецкий (German)",
+          Korean: "Корейский (Korean)",
+          Portuguese: "Португальский (Portuguese)",
+          Russian: "Русский (Russian)",
+          Arabic: "Арабский (Arabic)",
+          Hindi: "Хинди (Hindi)",
+          Italian: "Итальянский (Italian)",
+          Dutch: "Нидерландский (Dutch)"
+        }
+      },
+      nl: {
+        pageTitle: "Offline AI Vertaler - Lokaal & Privé",
+        title: "Offline AI Vertaler",
+        subtitle: "Aangedreven door WebGPU & WebLLM | 100% Lokaal & Privé",
+        loadBtn: "Model Laden (~350MB)",
+        loadBtnDone: "Model Gereed",
+        statusWait: "Status: Initialiseren...",
+        statusInit: "Omgeving voorbereiden & automatisch laden...",
+        statusReady: "✅ Model gereed! Werkt 100% offline.",
+        statusNoWebGPU: "❌ WebGPU niet ondersteund. Gebruik Chrome/Edge 113+.",
+        statusError: "❌ Fout bij laden: ",
+        translateBtn: "Vertalen",
+        translatingBtn: "Vertalen...",
+        inputPlaceholder: "Voer tekst in om te vertalen (Ctrl + Enter)...",
+        outputPlaceholder: "Vertaling verschijnt hier...",
+        swapTooltip: "Talen verwisselen",
+        copyBtn: "Kopiëren",
+        copiedToast: "Gekopieerd naar klembord!",
+        clearBtn: "Wis",
+        langNames: {
+          English: "Engels (English)",
+          Chinese: "Chinees (Chinese)",
+          Japanese: "Japans (Japanese)",
+          Spanish: "Spaans (Spanish)",
+          French: "Frans (French)",
+          German: "Duits (German)",
+          Korean: "Koreaans (Korean)",
+          Portuguese: "Portugees (Portuguese)",
+          Russian: "Russisch (Russian)",
+          Arabic: "Arabisch (Arabic)",
+          Hindi: "Hindi (Hindi)",
+          Italian: "Italiaans (Italian)",
+          Dutch: "Nederlands (Dutch)"
+        }
+      },
+      hi: {
+        pageTitle: "ऑफ़लाइन AI अनुवादक - स्थानीय और निजी",
+        title: "ऑफ़लाइन AI अनुवादक",
+        subtitle: "WebGPU और WebLLM द्वारा संचालित | 100% स्थानीय और निजी",
+        loadBtn: "मॉडल लोड करें (~350MB)",
+        loadBtnDone: "मॉडल तैयार है",
+        statusWait: "स्थिति: प्रारंभ हो रहा है...",
+        statusInit: "पर्यावरण तैयार हो रहा है और मॉडल लोड हो रहा है...",
+        statusReady: "✅ मॉडल तैयार है! 100% ऑफ़लाइन चल रहा है।",
+        statusNoWebGPU: "❌ WebGPU समर्थित नहीं है। Chrome/Edge 113+ का उपयोग करें।",
+        statusError: "❌ लोड करने में विफल: ",
+        translateBtn: "अनुवाद करें",
+        translatingBtn: "अनुवाद हो रहा है...",
+        inputPlaceholder: "अनुवाद करने के लिए पाठ दर्ज करें (Ctrl + Enter)...",
+        outputPlaceholder: "अनुवाद परिणाम यहां दिखाई देगा...",
+        swapTooltip: "भाषाएं बदलें",
+        copyBtn: "कॉपी करें",
+        copiedToast: "क्लिपबोर्ड पर कॉपी किया गया!",
+        clearBtn: "साफ़ करें",
+        langNames: {
+          English: "अंग्रेज़ी (English)",
+          Chinese: "चीनी (Chinese)",
+          Japanese: "जापानी (Japanese)",
+          Spanish: "स्पैनिश (Spanish)",
+          French: "फ़्रेंच (French)",
+          German: "जर्मन (German)",
+          Korean: "कोरियाई (Korean)",
+          Portuguese: "पुर्तगाली (Portuguese)",
+          Russian: "रूसी (Russian)",
+          Arabic: "अरबी (Arabic)",
+          Hindi: "हिंदी (Hindi)",
+          Italian: "इतालवी (Italian)",
+          Dutch: "डच (Dutch)"
+        }
+      },
+      ar: {
+        pageTitle: "مترجم الذكاء الاصطناعي دون اتصال - محلي وخاص",
+        title: "مترجم الذكاء الاصطناعي دون اتصال",
+        subtitle: "مدعوم بـ WebGPU و WebLLM | محلي وخاص 100%",
+        loadBtn: "تحميل النموذج (~350MB)",
+        loadBtnDone: "النموذج جاهز",
+        statusWait: "الحالة: جاري التهيئة...",
+        statusInit: "جاري إعداد البيئة وتحميل النموذج...",
+        statusReady: "✅ النموذج جاهز! يعمل 100% دون اتصال.",
+        statusNoWebGPU: "❌ WebGPU غير مدعوم. استخدم Chrome/Edge 113+.",
+        statusError: "❌ فشل التحميل: ",
+        translateBtn: "ترجمة",
+        translatingBtn: "جاري الترجمة...",
+        inputPlaceholder: "أدخل النص للترجمة (Ctrl + Enter)...",
+        outputPlaceholder: "ستظهر النتيجة هنا...",
+        swapTooltip: "تبديل اللغات",
+        copyBtn: "نسخ",
+        copiedToast: "تم النسخ إلى الحافظة!",
+        clearBtn: "مسح",
+        langNames: {
+          English: "الإنجليزية (English)",
+          Chinese: "الصينية (Chinese)",
+          Japanese: "اليابانية (Japanese)",
+          Spanish: "الإسبانية (Spanish)",
+          French: "الفرنسية (French)",
+          German: "الألمانية (German)",
+          Korean: "الكورية (Korean)",
+          Portuguese: "البرتغالية (Portuguese)",
+          Russian: "الروسية (Russian)",
+          Arabic: "العربية (Arabic)",
+          Hindi: "الهندية (Hindi)",
+          Italian: "الإيطالية (Italian)",
+          Dutch: "الهولندية (Dutch)"
+        }
+      },
+      it: {
+        pageTitle: "Traduttore IA Offline - Locale e Privato",
+        title: "Traduttore IA Offline",
+        subtitle: "Basato su WebGPU e WebLLM | 100% Locale e Privato",
+        loadBtn: "Carica Modello (~350MB)",
+        loadBtnDone: "Modello Pronto",
+        statusWait: "Stato: Inizializzazione...",
+        statusInit: "Preparazione ambiente e caricamento modello...",
+        statusReady: "✅ Modello pronto! Funziona 100% offline.",
+        statusNoWebGPU: "❌ WebGPU non supportato. Usa Chrome/Edge 113+.",
+        statusError: "❌ Errore di caricamento: ",
+        translateBtn: "Traduci",
+        translatingBtn: "Traduzione...",
+        inputPlaceholder: "Inserisci il testo da tradurre (Ctrl + Enter)...",
+        outputPlaceholder: "La traduzione apparirà qui...",
+        swapTooltip: "Scambia lingue",
+        copyBtn: "Copia",
+        copiedToast: "Copiato negli appunti!",
+        clearBtn: "Cancella",
+        langNames: {
+          English: "Inglese (English)",
+          Chinese: "Cinese (Chinese)",
+          Japanese: "Giapponese (Japanese)",
+          Spanish: "Spagnolo (Spanish)",
+          French: "Francese (French)",
+          German: "Tedesco (German)",
+          Korean: "Coreano (Korean)",
+          Portuguese: "Portoghese (Portuguese)",
+          Russian: "Russo (Russian)",
+          Arabic: "Arabo (Arabic)",
+          Hindi: "Hindi (Hindi)",
+          Italian: "Italiano (Italian)",
+          Dutch: "Olandese (Dutch)"
+        }
+      }
+    };
+
+    let engine = null;
+    let isTranslating = false;
+    let isLoaded = false;
+    let currentUILang = "zh";
+    let autoTranslateTimer = null;
+
+    const uiLangSelect = document.getElementById("ui-lang-select");
+    const themeSelect = document.getElementById("theme-select");
+    const statusText = document.getElementById("status-text");
+    const progressContainer = document.getElementById("progress-container");
+    const progressBar = document.getElementById("progress-bar");
+    const loadBtn = document.getElementById("load-btn");
+    const translateBtn = document.getElementById("translate-btn");
+    const sourceLang = document.getElementById("source-lang");
+    const targetLang = document.getElementById("target-lang");
+    const swapLangBtn = document.getElementById("swap-lang-btn");
+    const inputText = document.getElementById("input-text");
+    const outputText = document.getElementById("output-text");
+    const copyBtn = document.getElementById("copy-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const toast = document.getElementById("toast");
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem("theme") || "system";
+      themeSelect.value = savedTheme;
+      applyTheme(savedTheme);
+
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (localStorage.getItem("theme") === "system" || !localStorage.getItem("theme")) {
+          applyTheme("system");
+        }
+      });
+    }
+
+    function applyTheme(theme) {
+      localStorage.setItem("theme", theme);
+      if (theme === "dark" || (theme === "system" && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function detectDefaultUILanguage() {
+      const savedLang = localStorage.getItem("lang");
+      if (savedLang && uiTranslations[savedLang]) return savedLang;
+
+      const browserLang = (navigator.language || navigator.userLanguage || "").toLowerCase();
+      if (browserLang.startsWith("zh")) return "zh";
+      if (browserLang.startsWith("es")) return "es";
+      if (browserLang.startsWith("ja")) return "ja";
+      if (browserLang.startsWith("fr")) return "fr";
+      if (browserLang.startsWith("de")) return "de";
+      if (browserLang.startsWith("ko")) return "ko";
+      if (browserLang.startsWith("pt")) return "pt";
+      if (browserLang.startsWith("ru")) return "ru";
+      if (browserLang.startsWith("nl")) return "nl";
+      if (browserLang.startsWith("hi")) return "hi";
+      if (browserLang.startsWith("ar")) return "ar";
+      if (browserLang.startsWith("it")) return "it";
+      if (browserLang.startsWith("en")) return "en";
+
+      return "zh";
+    }
+
+    function applyUILanguage(langKey) {
+      if (!uiTranslations[langKey]) return;
+      currentUILang = langKey;
+      localStorage.setItem("lang", langKey);
+      uiLangSelect.value = langKey;
+      document.documentElement.lang = langKey;
+
+      const t = uiTranslations[langKey];
+
+      document.title = t.pageTitle || t.title;
+
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (t[key]) el.innerText = t[key];
+      });
+
+      if (t.swapTooltip) swapLangBtn.title = t.swapTooltip;
+
+      inputText.placeholder = t.inputPlaceholder;
+      outputText.placeholder = t.outputPlaceholder;
+
+      if (isLoaded) {
+        loadBtn.innerText = t.loadBtnDone;
+      } else {
+        loadBtn.innerText = t.loadBtn;
+      }
+
+      if (isTranslating) {
+        translateBtn.innerText = t.translatingBtn;
+      } else {
+        translateBtn.innerText = t.translateBtn;
+      }
+
+      updateTargetLanguageOptions(t.langNames);
+    }
+
+    function updateTargetLanguageOptions(langNames) {
+      const updateSelect = (selectEl) => {
+        const currentVal = selectEl.value;
+        Array.from(selectEl.options).forEach(opt => {
+          if (langNames[opt.value]) {
+            opt.innerText = langNames[opt.value];
+          }
+        });
+        selectEl.value = currentVal;
+      };
+
+      updateSelect(sourceLang);
+      updateSelect(targetLang);
+    }
+
+    async function checkWebGPU() {
+      if (!navigator.gpu) {
+        const t = uiTranslations[currentUILang];
+        statusText.innerText = t.statusNoWebGPU;
+        statusText.className = "text-xs text-red-500 font-medium dark:text-red-400 break-words";
+        loadBtn.disabled = true;
+        return false;
+      }
+      return true;
+    }
+
+    async function initEngine() {
+      if (!(await checkWebGPU())) return;
+
+      const t = uiTranslations[currentUILang];
+      loadBtn.disabled = true;
+      progressContainer.classList.remove("hidden");
+      statusText.innerText = t.statusInit;
+
+      try {
+        engine = await webllm.CreateMLCEngine(
+          SELECTED_MODEL,
+          {
+            initProgressCallback: (report) => {
+              const percentage = Math.round(report.progress * 100);
+              progressBar.style.width = `${percentage}%`;
+              statusText.innerText = `[${percentage}%] ${report.text}`;
+            }
+          }
+        );
+
+        isLoaded = true;
+        const curT = uiTranslations[currentUILang];
+        statusText.innerText = curT.statusReady;
+        statusText.className = "text-xs text-emerald-600 font-medium dark:text-emerald-400 break-words";
+        progressContainer.classList.add("hidden");
+        translateBtn.disabled = false;
+        loadBtn.innerText = curT.loadBtnDone;
+
+        if (inputText.value.trim()) {
+          performTranslation();
+        }
+      } catch (err) {
+        console.error(err);
+        const curT = uiTranslations[currentUILang];
+        statusText.innerText = curT.statusError + err.message;
+        statusText.className = "text-xs text-red-500 font-medium dark:text-red-400 break-words";
+        loadBtn.disabled = false;
+      }
+    }
+
+    async function performTranslation() {
+      if (!engine || isTranslating) return;
+
+      const text = inputText.value.trim();
+      if (!text) {
+        outputText.value = "";
+        return;
+      }
+
+      const src = sourceLang.value;
+      const tgt = targetLang.value;
+
+      if (src === tgt) {
+        outputText.value = text;
+        return;
+      }
+
+      const t = uiTranslations[currentUILang];
+      isTranslating = true;
+      translateBtn.disabled = true;
+      translateBtn.innerText = t.translatingBtn;
+
+      const systemPrompt = "You are a professional, accurate translator. Translate the given text directly to the target language without adding explanations, notes, or chat response.";
+      const userPrompt = `Source Language: ${src}\nTarget Language: ${tgt}\nText to translate:\n${text}`;
+
+      try {
+        const completion = await engine.chat.completions.create({
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ],
+          temperature: 0.1,
+          stream: true
+        });
+
+        let result = "";
+        for await (const chunk of completion) {
+          const delta = chunk.choices[0]?.delta?.content || "";
+          result += delta;
+          outputText.value = result;
+        }
+      } catch (err) {
+        console.error(err);
+        outputText.value = "Translation Error: " + err.message;
+      } finally {
+        isTranslating = false;
+        translateBtn.disabled = false;
+        translateBtn.innerText = uiTranslations[currentUILang].translateBtn;
+      }
+    }
+
+    function triggerDebouncedTranslation() {
+      clearTimeout(autoTranslateTimer);
+      autoTranslateTimer = setTimeout(() => {
+        if (isLoaded && !isTranslating) {
+          performTranslation();
+        }
+      }, 600);
+    }
+
+    function showToast(message) {
+      toast.innerText = message;
+      toast.classList.remove("opacity-0", "pointer-events-none");
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "pointer-events-none");
+      }, 2000);
+    }
+
+    uiLangSelect.addEventListener("change", (e) => applyUILanguage(e.target.value));
+    themeSelect.addEventListener("change", (e) => applyTheme(e.target.value));
+    loadBtn.addEventListener("click", initEngine);
+    translateBtn.addEventListener("click", performTranslation);
+
+    swapLangBtn.addEventListener("click", () => {
+      const temp = sourceLang.value;
+      sourceLang.value = targetLang.value;
+      targetLang.value = temp;
+
+      if (outputText.value.trim()) {
+        inputText.value = outputText.value;
+        outputText.value = "";
+      }
+      if (inputText.value.trim() && isLoaded) {
+        performTranslation();
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      inputText.value = "";
+      outputText.value = "";
+      inputText.focus();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!outputText.value) return;
+      try {
+        await navigator.clipboard.writeText(outputText.value);
+        showToast(uiTranslations[currentUILang].copiedToast || "Copied!");
+      } catch (err) {
+        console.error("Copy failed", err);
+      }
+    });
+
+    inputText.addEventListener("input", triggerDebouncedTranslation);
+    inputText.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        clearTimeout(autoTranslateTimer);
+        performTranslation();
+      }
+    });
+
+    initTheme();
+    const initialLang = detectDefaultUILanguage();
+    applyUILanguage(initialLang);
+
+    checkWebGPU().then(supported => {
+      if (supported) {
+        initEngine();
+      }
+    });
+  </script>
+</head>
+
+<body
+  class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen p-2.5 sm:p-6 md:p-8 transition-colors duration-200 flex flex-col justify-between overflow-x-hidden">
+
+  <div
+    class="max-w-4xl mx-auto w-full bg-white dark:bg-slate-800 rounded-2xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 p-3 sm:p-6 transition-colors box-border">
+
+    <div
+      class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 dark:border-slate-700/60 pb-3 sm:pb-4 mb-4 sm:mb-5 gap-3 sm:gap-4">
+      <div class="min-w-0">
+        <h1 data-i18n="title"
+          class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white truncate">离线 AI 翻译器</h1>
+        <p data-i18n="subtitle"
+          class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1 break-words">基于 WebGPU & WebLLM |
+          完全端侧运行·保护隐私</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+        <div class="flex items-center gap-2 flex-1 sm:flex-none min-w-0">
+          <select id="theme-select" aria-label="Select Theme"
+            class="flex-1 sm:flex-initial min-w-0 bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer truncate">
+            <option value="system">🌗 System</option>
+            <option value="light">☀️ Light</option>
+            <option value="dark">🌙 Dark</option>
+          </select>
+
+          <select id="ui-lang-select" aria-label="Select UI Language"
+            class="flex-1 sm:flex-initial min-w-0 bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer truncate">
+            <option value="zh">中文</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="ko">한국어</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="nl">Nederlands</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ar">العربية</option>
+            <option value="it">Italiano</option>
+          </select>
+        </div>
+
+        <button id="load-btn" data-i18n="loadBtn"
+          class="w-full sm:w-auto px-3 py-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs font-medium rounded-lg transition shadow-sm disabled:bg-slate-300 dark:disabled:bg-slate-700 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap">
+          加载模型 (~350MB)
+        </button>
+      </div>
+    </div>
+
+    <div id="status-container" class="mb-4 sm:mb-5">
+      <div id="status-text" data-i18n="statusWait"
+        class="text-xs text-slate-600 dark:text-slate-400 mb-2 font-mono break-words leading-relaxed">状态: 正在初始化...</div>
+      <div id="progress-container"
+        class="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2 overflow-hidden hidden">
+        <div id="progress-bar"
+          class="bg-indigo-600 dark:bg-indigo-500 h-2 rounded-full transition-all duration-200 w-0"></div>
+      </div>
+    </div>
+
+    <div
+      class="flex items-center justify-between gap-1.5 sm:gap-4 mb-4 bg-slate-50 dark:bg-slate-900/50 p-2 sm:p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/50">
+      <select id="source-lang" aria-label="Source Language"
+        class="flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 truncate">
+        <option value="English">English</option>
+        <option value="Chinese">Chinese</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Spanish">Spanish</option>
+        <option value="French">French</option>
+        <option value="German">German</option>
+        <option value="Korean">Korean</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Russian">Russian</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Italian">Italian</option>
+        <option value="Dutch">Dutch</option>
+      </select>
+
+      <button id="swap-lang-btn" title="Swap languages"
+        class="shrink-0 p-1.5 sm:p-2 text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+        </svg>
+      </button>
+
+      <select id="target-lang" aria-label="Target Language"
+        class="flex-1 min-w-0 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200 rounded-lg px-2 sm:px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 truncate">
+        <option value="Chinese" selected>Chinese</option>
+        <option value="English">English</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Spanish">Spanish</option>
+        <option value="French">French</option>
+        <option value="German">German</option>
+        <option value="Korean">Korean</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Russian">Russian</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Italian">Italian</option>
+        <option value="Dutch">Dutch</option>
+      </select>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+      <div class="relative flex flex-col min-w-0">
+        <textarea id="input-text" rows="6"
+          class="w-full p-3 pb-9 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 resize-y focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[120px] md:min-h-[220px] transition-colors"></textarea>
+        <button id="clear-btn" data-i18n="clearBtn"
+          class="absolute bottom-2.5 right-2.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-2 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          清空
+        </button>
+      </div>
+
+      <div class="relative flex flex-col min-w-0">
+        <textarea id="output-text" rows="6" readonly
+          class="w-full p-3 pb-9 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/80 rounded-xl text-sm text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 resize-y focus:outline-none min-h-[120px] md:min-h-[220px] transition-colors"></textarea>
+        <button id="copy-btn" data-i18n="copyBtn"
+          class="absolute bottom-2.5 right-2.5 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium px-2 py-1 rounded hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition">
+          复制结果
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-4 flex justify-end">
+      <button id="translate-btn" data-i18n="translateBtn" disabled
+        class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:bg-slate-300 dark:disabled:bg-slate-700 text-white font-medium text-sm rounded-xl transition shadow-sm cursor-pointer disabled:cursor-not-allowed">
+        开始翻译
+      </button>
+    </div>
+
+  </div>
+
+  <div id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900/90 dark:bg-slate-100/90 text-white dark:text-slate-900 text-xs px-4 py-2 rounded-full shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none z-50 whitespace-nowrap">
+    已复制到剪贴板！
+  </div>
+
+</body>
+
+</html>
